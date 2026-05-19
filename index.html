@@ -1,0 +1,1827 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Petualangan Arduino: IR Remote & LED Quiz</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cyber: {
+                            dark: '#0f172a',
+                            lightDark: '#1e293b',
+                            primary: '#06b6d4',
+                            secondary: '#8b5cf6',
+                            accent: '#10b981',
+                            warning: '#f59e0b',
+                            danger: '#ef4444'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts & FontAwesome Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #090d16;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        .glow-effect {
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.4);
+        }
+        .glow-text {
+            text-shadow: 0 0 8px rgba(6, 182, 212, 0.6);
+        }
+        .glow-green {
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+        }
+        .glow-purple {
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.4);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #06b6d4;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <!-- Sound Toggle Button in Header -->
+    <header class="w-full bg-cyber-lightDark border-b border-slate-800 p-4 sticky top-0 z-50 flex justify-between items-center">
+        <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-lg bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 font-bold text-xl">
+                🤖
+            </div>
+            <div>
+                <h1 class="text-md md:text-lg font-extrabold tracking-wider bg-gradient-to-r from-cyan-400 to-violet-400 bg-clip-text text-transparent">ARDUINO IR QUEST</h1>
+                <p class="text-xs text-slate-400 hidden sm:block">Laboratorium Simulasi Wokwi Interactive Quiz</p>
+            </div>
+        </div>
+        
+        <!-- Stats Tracker (Global) -->
+        <div id="global-stats" class="hidden flex items-center space-x-4">
+            <div class="bg-slate-900 px-3 py-1.5 rounded-full border border-slate-700 flex items-center space-x-2">
+                <span class="text-yellow-400 text-xs sm:text-sm">⚡ Level <span id="player-level">1</span></span>
+            </div>
+            <div class="bg-slate-900 px-3 py-1.5 rounded-full border border-slate-700 flex items-center space-x-2">
+                <span class="text-cyan-400 text-xs sm:text-sm">🧪 <span id="player-xp">0</span> XP</span>
+            </div>
+        </div>
+
+        <button id="sound-btn" onclick="toggleSound()" class="p-2 rounded-full bg-slate-800 border border-slate-700 hover:border-cyan-500 text-slate-300 transition-all flex items-center justify-center w-10 h-10">
+            <i class="fas fa-volume-up" id="sound-icon"></i>
+        </button>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow flex items-center justify-center p-4">
+        
+        <!-- Screen 1: Welcome Info -->
+        <div id="screen-welcome" class="w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-8 glow-effect transition-all transform duration-500">
+            <div class="text-center">
+                <div class="inline-block px-4 py-1.5 rounded-full bg-cyan-500/10 text-cyan-400 text-xs font-semibold tracking-widest uppercase mb-4 border border-cyan-500/20">
+                    🎮 SIMULASI INTERAKTIF & GAMIFIKASI
+                </div>
+                <h2 class="text-3xl md:text-4xl font-black text-white mb-4 tracking-tight leading-tight">
+                    Tebak Gambar & Kuis <br><span class="text-cyan-400">Arduino Infrared Remote</span>
+                </h2>
+                <p class="text-slate-400 text-sm md:text-base mb-6 leading-relaxed">
+                    Selamat datang di akademi robotika virtual! Uji pemahaman Anda tentang integrasi sensor **IR Receiver**, kendali nirkabel **Remote Infrared**, rangkaian LED, serta pemahaman baris kode pada platform simulator **Wokwi**.
+                </p>
+
+                <!-- Grid Feature Info -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-left mb-8">
+                    <div class="bg-slate-800/50 p-4 rounded-xl border border-slate-800">
+                        <div class="text-2xl mb-2">🚀</div>
+                        <h4 class="font-bold text-white text-sm">10 Misi Spesial</h4>
+                        <p class="text-slate-400 text-xs mt-1">Skenario bertahap dari dasar infrared hingga tingkat troubleshooting.</p>
+                    </div>
+                    <div class="bg-slate-800/50 p-4 rounded-xl border border-slate-800">
+                        <div class="text-2xl mb-2">⚡</div>
+                        <h4 class="font-bold text-white text-sm">Sistem Level & XP</h4>
+                        <p class="text-slate-400 text-xs mt-1">Kumpulkan poin XP, naikkan level profil, dan raih medali kelulusan.</p>
+                    </div>
+                    <div class="bg-slate-800/50 p-4 rounded-xl border border-slate-800">
+                        <div class="text-2xl mb-2">👁️</div>
+                        <h4 class="font-bold text-white text-sm">Grafis Tebak Gambar</h4>
+                        <p class="text-slate-400 text-xs mt-1">Dilengkapi ilustrasi visual sirkuit elektrik & struktur kode program.</p>
+                    </div>
+                </div>
+
+                <button onclick="goToNameScreen()" class="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-cyan-500 to-violet-600 text-white font-extrabold rounded-xl shadow-lg shadow-cyan-500/20 hover:scale-[1.03] transition-transform flex items-center justify-center space-x-3 mx-auto">
+                    <span>MASUK LAB ARDUINO</span>
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Screen 2: Name Input -->
+        <div id="screen-name" class="hidden w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-8 glow-effect transition-all transform duration-500">
+            <div class="text-center">
+                <div class="w-16 h-16 rounded-2xl bg-violet-500/10 text-violet-400 flex items-center justify-center text-3xl mx-auto mb-4 border border-violet-500/20">
+                    <i class="fas fa-user-astronaut"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-white mb-2">Profil Teknisi IoT</h3>
+                <p class="text-slate-400 text-sm mb-6">Masukkan nama Anda untuk mendaftarkan akun di papan skor sertifikat.</p>
+                
+                <div class="space-y-4 text-left mb-6">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Nama Teknisi / Siswa</label>
+                    <input type="text" id="player-name-input" placeholder="Masukkan nama lengkap Anda..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all text-sm">
+                </div>
+
+                <!-- Avatar Selection -->
+                <div class="text-left mb-6">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Pilih Avatar</label>
+                    <div class="grid grid-cols-4 gap-3">
+                        <div onclick="selectAvatar('🚀')" class="avatar-opt cursor-pointer p-3 bg-slate-800 rounded-xl border-2 border-transparent hover:border-slate-600 text-center text-xl transition-all">🚀</div>
+                        <div onclick="selectAvatar('👾')" class="avatar-opt cursor-pointer p-3 bg-slate-800 rounded-xl border-2 border-transparent hover:border-slate-600 text-center text-xl transition-all">👾</div>
+                        <div onclick="selectAvatar('🤖')" class="avatar-opt cursor-pointer p-3 bg-slate-800 rounded-xl border-2 border-transparent hover:border-slate-600 text-center text-xl transition-all">🤖</div>
+                        <div onclick="selectAvatar('⚡')" class="avatar-opt cursor-pointer p-3 bg-slate-800 rounded-xl border-2 border-transparent hover:border-slate-600 text-center text-xl transition-all">⚡</div>
+                    </div>
+                </div>
+
+                <div class="flex space-x-3">
+                    <button onclick="backToWelcome()" class="flex-1 py-3 bg-slate-800 border border-slate-700 hover:bg-slate-750 text-slate-300 font-bold rounded-xl text-sm transition-all">
+                        Kembali
+                    </button>
+                    <button onclick="startGame()" class="flex-1 py-3 bg-gradient-to-r from-cyan-500 to-violet-500 text-white font-extrabold rounded-xl text-sm hover:scale-[1.02] transition-transform">
+                        Mulai Misi
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Screen 3: Lobby / Mission Selection -->
+        <div id="screen-lobby" class="hidden w-full max-w-4xl bg-slate-900 border border-slate-800 rounded-2xl p-6 glow-effect transition-all transform duration-500">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-800 pb-4 mb-6 gap-4">
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span id="player-avatar-display" class="text-2xl">🤖</span>
+                        <h3 class="text-xl font-bold text-white"><span id="player-name-display">Student</span></h3>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1">Pilih modul misi pembelajaran di bawah untuk mengumpulkan sertifikat kompetensi.</p>
+                </div>
+                <div class="flex items-center space-x-3 w-full md:w-auto">
+                    <div class="bg-slate-800/80 rounded-xl p-3 border border-slate-700 flex flex-col justify-center items-center flex-1 md:flex-none md:min-w-[120px]">
+                        <span class="text-slate-400 text-[10px] uppercase font-semibold">Total XP</span>
+                        <span id="lobby-xp" class="text-cyan-400 font-extrabold text-lg">0 XP</span>
+                    </div>
+                    <div class="bg-slate-800/80 rounded-xl p-3 border border-slate-700 flex flex-col justify-center items-center flex-1 md:flex-none md:min-w-[120px]">
+                        <span class="text-slate-400 text-[10px] uppercase font-semibold">Misi Selesai</span>
+                        <span id="lobby-progress" class="text-emerald-400 font-extrabold text-lg">0 / 10</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grid Missions -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[50vh] overflow-y-auto custom-scrollbar pr-1" id="missions-container">
+                <!-- Dynamically populated missions -->
+            </div>
+            
+            <!-- Bottom Call to Action / Certificate Badge -->
+            <div class="mt-6 p-4 bg-slate-800/40 rounded-xl border border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div class="flex items-center space-x-3 text-left">
+                    <div class="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center text-2xl border border-amber-500/20">
+                        🏆
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-white text-sm">Sertifikat Kelulusan Arduino</h4>
+                        <p class="text-slate-400 text-xs">Selesaikan seluruh 10 Misi kuis untuk membuka sertifikat digital resmi Anda.</p>
+                    </div>
+                </div>
+                <button id="view-certificate-btn" onclick="openCertificate()" class="w-full sm:w-auto px-5 py-2.5 bg-slate-800 hover:bg-slate-750 text-slate-400 hover:text-white border border-slate-700 hover:border-amber-500 rounded-lg text-xs font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                    Lihat Sertifikat
+                </button>
+            </div>
+        </div>
+
+        <!-- Screen 4: Quiz Area -->
+        <div id="screen-quiz" class="hidden w-full max-w-4xl bg-slate-900 border border-slate-800 rounded-2xl p-6 glow-effect transition-all transform duration-500">
+            <!-- Quiz Header -->
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-800 pb-4 mb-4 gap-3">
+                <div>
+                    <span id="quiz-mission-tag" class="text-xs font-bold text-cyan-400 tracking-wider uppercase">MISI 1: DASAR SINYAL INFRARED</span>
+                    <h4 id="quiz-question-title" class="text-lg font-extrabold text-white mt-1">Membaca Gelombang Sinyal</h4>
+                </div>
+                <div class="flex items-center space-x-4 self-stretch md:self-auto justify-between">
+                    <div class="text-xs font-mono text-slate-400 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-750">
+                        PERTANYAAN: <span id="quiz-current-num" class="text-white font-bold">1</span> / 5
+                    </div>
+                    <div class="text-xs font-mono text-cyan-400 bg-cyan-950/30 px-3 py-1.5 rounded-lg border border-cyan-800/50 flex items-center space-x-1.5">
+                        <i class="fas fa-bolt"></i>
+                        <span>+<span id="quiz-xp-gain">100</span> XP</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Main Body Layout: Left Visual Canvas, Right Question Panel -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                <!-- Visual Canvas (Tebak Gambar Area) -->
+                <div class="lg:col-span-5 flex flex-col justify-center items-center bg-slate-950 border border-slate-800/80 rounded-xl p-4 min-h-[220px] relative overflow-hidden">
+                    <div class="absolute top-2 left-2 px-2 py-0.5 rounded bg-slate-900 text-[10px] font-mono border border-slate-800 text-slate-400 uppercase tracking-widest z-10">
+                        <i class="fas fa-microchip mr-1"></i> Diagram Visual
+                    </div>
+                    <!-- SVG Visual Container -->
+                    <div id="quiz-svg-container" class="w-full h-full min-h-[180px] flex items-center justify-center">
+                        <!-- Dynamic generated beautiful visual SVGs go here -->
+                    </div>
+                </div>
+
+                <!-- Question and Choices Panel -->
+                <div class="lg:col-span-7 flex flex-col justify-between space-y-4">
+                    <div class="bg-slate-800/30 p-4 rounded-xl border border-slate-800">
+                        <p id="quiz-question-text" class="text-sm md:text-base font-semibold leading-relaxed text-slate-200">
+                            Mengapa sensor remote inframerah (IR) memerlukan decoder digital di dalam sistem mikrokontroler Arduino Uno?
+                        </p>
+                    </div>
+
+                    <!-- Choices (Interactive Buttons) -->
+                    <div class="space-y-3" id="quiz-choices-container">
+                        <!-- 4 choices generated dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer progress bar inside Quiz -->
+            <div class="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between gap-4">
+                <div class="flex-grow bg-slate-800 h-2 rounded-full overflow-hidden">
+                    <div id="quiz-bar-progress" class="bg-cyan-500 h-full transition-all duration-300" style="width: 20%;"></div>
+                </div>
+                <button onclick="quitQuizConfirm()" class="text-xs text-slate-400 hover:text-rose-400 font-bold transition-all flex items-center space-x-1">
+                    <i class="fas fa-times"></i>
+                    <span>Keluar Kuis</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Screen 5: Feedback Screen (Success/Wrong dialog overlay inside main container) -->
+        <div id="screen-feedback" class="hidden w-full max-w-lg bg-slate-900 border-2 border-slate-800 rounded-2xl p-6 glow-effect text-center relative overflow-hidden">
+            <!-- Splash Animation Background -->
+            <div class="absolute -top-10 -left-10 w-40 h-40 rounded-full blur-3xl opacity-20" id="feedback-glow-bg"></div>
+
+            <div class="relative z-10">
+                <div id="feedback-icon-container" class="w-20 h-20 rounded-2xl flex items-center justify-center text-4xl mx-auto mb-4 border transition-all">
+                    🎉
+                </div>
+                <h3 id="feedback-title" class="text-2xl font-black mb-2">Jawaban Benar!</h3>
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-left mb-6 max-h-[150px] overflow-y-auto custom-scrollbar">
+                    <span class="text-[10px] font-bold text-cyan-400 uppercase tracking-wider block mb-1">💡 Penjelasan Teknis</span>
+                    <p id="feedback-explanation" class="text-xs md:text-sm text-slate-400 leading-relaxed">
+                        Sinar inframerah memiliki spektrum frekuensi elektromagnetik yang berada tepat di bawah cahaya tampak. Oleh karena itu, ia aman digunakan dan tidak menyilaukan mata pengguna di dalam ruangan.
+                    </p>
+                </div>
+
+                <div class="flex items-center justify-between p-3 bg-slate-800/50 rounded-xl border border-slate-750 mb-6">
+                    <div class="text-left">
+                        <span class="text-[10px] text-slate-400 block uppercase font-bold">Poin XP Diperoleh</span>
+                        <span class="text-sm font-extrabold text-white flex items-center space-x-1">
+                            <span>⚡ +</span><span id="feedback-xp-gained">100</span><span> XP</span>
+                        </span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] text-slate-400 block uppercase font-bold">Total XP Anda</span>
+                        <span id="feedback-total-xp" class="text-sm font-extrabold text-cyan-400">1200 XP</span>
+                    </div>
+                </div>
+
+                <button onclick="proceedQuiz()" class="w-full py-3.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black rounded-xl text-sm tracking-wide transition-all shadow-lg shadow-cyan-500/10">
+                    LANJUTKAN PETUALANGAN <i class="fas fa-chevron-right ml-2"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Screen 6: Mission Complete Summary -->
+        <div id="screen-mission-complete" class="hidden w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-8 glow-effect text-center transition-all transform duration-500">
+            <div class="w-24 h-24 rounded-full bg-emerald-500/10 border-4 border-emerald-500 text-emerald-400 flex items-center justify-center text-5xl mx-auto mb-4 animate-bounce">
+                🎖️
+            </div>
+            <span class="text-xs font-bold text-slate-400 uppercase tracking-widest block mb-1">MISI BERHASIL SELESAI</span>
+            <h3 id="complete-mission-title" class="text-2xl font-black text-white mb-2">DASAR SINYAL INFRARED</h3>
+            <p class="text-slate-400 text-sm mb-6">Luar biasa! Seluruh 5 tantangan tebak gambar pada modul ini berhasil dipecahkan dengan gemilang.</p>
+
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <div class="bg-slate-800 p-3 rounded-xl border border-slate-700 text-center">
+                    <span class="text-[10px] text-slate-400 block uppercase font-bold">Bonus XP Misi</span>
+                    <span class="text-base font-extrabold text-amber-400">+500 XP</span>
+                </div>
+                <div class="bg-slate-800 p-3 rounded-xl border border-slate-700 text-center">
+                    <span class="text-[10px] text-slate-400 block uppercase font-bold">Akurasi Jawaban</span>
+                    <span id="complete-accuracy" class="text-base font-extrabold text-emerald-400">100%</span>
+                </div>
+            </div>
+
+            <button onclick="backToLobby()" class="w-full py-3.5 bg-gradient-to-r from-cyan-500 to-violet-500 text-white font-extrabold rounded-xl text-sm hover:scale-[1.02] transition-transform">
+                KEMBALI KE LOBBY UTAMA
+            </button>
+        </div>
+
+        <!-- Screen 7: Certificate / Graduation Display -->
+        <div id="screen-certificate" class="hidden w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-2xl p-6 glow-effect text-center transition-all transform duration-500">
+            <!-- Beautiful Printable Certificate Layout -->
+            <div id="certificate-print-area" class="border-4 border-double border-cyan-500/30 bg-slate-950 p-6 md:p-10 rounded-xl relative overflow-hidden text-center">
+                <!-- Watermark Background -->
+                <div class="absolute inset-0 flex items-center justify-center opacity-5 select-none pointer-events-none">
+                    <i class="fas fa-microchip text-[15rem] text-cyan-400"></i>
+                </div>
+
+                <div class="flex justify-between items-center mb-6">
+                    <div class="text-left">
+                        <span class="text-[10px] font-mono text-cyan-400 font-bold uppercase tracking-widest">ARDUINO CERTIFIED LAB</span>
+                    </div>
+                    <div class="text-right">
+                        <span id="cert-id" class="text-[10px] font-mono text-slate-500">ID: ARD-9938-2026</span>
+                    </div>
+                </div>
+
+                <div class="text-center mb-8">
+                    <span class="text-xs uppercase tracking-widest text-slate-400">PIAGAM PENGHARGAAN KOMPETENSI</span>
+                    <h2 class="text-3xl font-black text-white mt-1 uppercase tracking-tight">SERTIFIKAT KELULUSAN</h2>
+                    <div class="w-16 h-1 bg-cyan-500 mx-auto my-3 rounded-full"></div>
+                </div>
+
+                <p class="text-slate-400 text-sm italic mb-1">Diberikan secara terhormat kepada:</p>
+                <h3 id="cert-player-name" class="text-2xl md:text-3xl font-black text-cyan-400 tracking-wide uppercase my-2 glow-text">JOHANNES SUTARMAN</h3>
+                <p class="text-slate-300 text-xs md:text-sm max-w-lg mx-auto leading-relaxed my-4">
+                    Telah sukses menyelesaikan seluruh **10 Modul Misi Utama (50 Kuis Tebak Gambar)** pada kurikulum praktik interaktif dengan materi: *Latihan Projek Arduino dengan Remote Infrared dan LED menggunakan Simulator Online WOKWI*.
+                </p>
+
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-4 border-t border-slate-800 pt-6 mt-8 text-left">
+                    <div>
+                        <span class="text-[10px] text-slate-500 uppercase block font-bold">Peringkat Akhir</span>
+                        <span class="text-sm font-extrabold text-white">IOT CHAMPION</span>
+                    </div>
+                    <div>
+                        <span class="text-[10px] text-slate-500 uppercase block font-bold">Akumulasi Skor</span>
+                        <span id="cert-total-xp" class="text-sm font-extrabold text-amber-400">6500 XP</span>
+                    </div>
+                    <div class="col-span-2 md:col-span-1 text-left md:text-right">
+                        <span class="text-[10px] text-slate-500 uppercase block font-bold">Tanggal Ujian</span>
+                        <span id="cert-date" class="text-sm font-extrabold text-white">19 Mei 2026</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Certificate Actions -->
+            <div class="mt-6 flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-3">
+                <button onclick="downloadCertificate()" class="flex-1 py-3 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black rounded-xl text-sm transition-all flex items-center justify-center space-x-2 shadow-lg shadow-cyan-500/10">
+                    <i class="fas fa-file-download"></i>
+                    <span>Ekspor Bukti Kelulusan (Teks)</span>
+                </button>
+                <button onclick="backToLobby()" class="flex-1 py-3 bg-slate-800 hover:bg-slate-750 text-slate-300 font-extrabold rounded-xl text-sm border border-slate-700 transition-all">
+                    Kembali Ke Lobby
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Custom Modal for Confirmation & Alerts -->
+    <div id="custom-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-sm w-full text-center glow-effect">
+            <div id="modal-icon" class="text-4xl text-rose-500 mb-3">⚠️</div>
+            <h4 id="modal-title" class="text-lg font-bold text-white mb-2">Yakin Ingin Keluar?</h4>
+            <p id="modal-text" class="text-slate-400 text-xs md:text-sm mb-6">Seluruh progres pada misi aktif ini akan hilang jika Anda memutuskan keluar ke lobby.</p>
+            <div class="flex space-x-3" id="modal-actions">
+                <!-- Action Buttons will be dynamically assigned -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Sticky Footer -->
+    <footer class="w-full bg-slate-950 border-t border-slate-900 p-4 text-center text-xs text-slate-500">
+        <div>Platform Pembelajaran Interaktif Siswa &copy; 2026. Kurikulum IoT & Arduino.</div>
+    </footer>
+
+    <!-- JavaScript Game Logic -->
+    <script>
+        // Game Sound Engine using Web Audio API (to avoid external assets breaking)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let soundEnabled = true;
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.1);
+                } else if (type === 'correct') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+                    osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.08); // E5
+                    osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.16); // G5
+                    osc.frequency.setValueAtTime(1046.50, audioCtx.currentTime + 0.24); // C6
+                    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.45);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.5);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, audioCtx.currentTime); // A3
+                    osc.frequency.setValueAtTime(147, audioCtx.currentTime + 0.15); // D3
+                    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.45);
+                } else if (type === 'complete') {
+                    // Quick happy arpeggio
+                    const freqs = [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98, 2093.00];
+                    freqs.forEach((f, i) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.type = 'sine';
+                        o.frequency.setValueAtTime(f, audioCtx.currentTime + (i * 0.07));
+                        g.gain.setValueAtTime(0.1, audioCtx.currentTime + (i * 0.07));
+                        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + (i * 0.07) + 0.3);
+                        o.start(audioCtx.currentTime + (i * 0.07));
+                        o.stop(audioCtx.currentTime + (i * 0.07) + 0.35);
+                    });
+                }
+            } catch (e) {
+                console.log("Audio failed to play context init: ", e);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('sound-icon');
+            if (soundEnabled) {
+                icon.className = 'fas fa-volume-up';
+            } else {
+                icon.className = 'fas fa-volume-mute';
+            }
+            playSound('click');
+        }
+
+        // Game Database: 10 Missions, each having 5 Questions
+        const missionsData = [
+            {
+                id: 1,
+                title: "Dasar Sinyal Infrared",
+                tag: "MISI 1",
+                description: "Mempelajari sifat dasar cahaya inframerah yang dipancarkan oleh remote kontrol nirkabel sehari-hari.",
+                xpReward: 500,
+                questions: [
+                    {
+                        question: "Sinar inframerah tidak terlihat oleh mata telanjang karena memiliki panjang gelombang yang...",
+                        visualType: "spectrum",
+                        choices: [
+                            "Lebih panjang dari spektrum cahaya tampak merah",
+                            "Lebih pendek dari sinar ultraviolet",
+                            "Sangat tinggi frekuensinya seperti sinar gamma",
+                            "Identik dengan cahaya putih biasa"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Cahaya inframerah berada di bawah spektrum cahaya tampak merah (infra = bawah, red = merah), dengan panjang gelombang antara 700 nm hingga 1 mm yang di luar jangkauan visual mata manusia."
+                    },
+                    {
+                        question: "Manakah di bawah ini yang merupakan pemanfaatan teknologi remote IR di kehidupan sehari-hari?",
+                        visualType: "remotes",
+                        choices: [
+                            "Menyetel suhu Air Conditioner (AC)",
+                            "Pengisian daya baterai nirkabel",
+                            "Mengirim file antar handphone jarak dekat",
+                            "Membayar belanjaan di kasir"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Pengatur AC, televisi, kipas angin listrik, dan DVD player umumnya menggunakan media sinar inframerah karena hemat daya dan cocok untuk komunikasi searah."
+                    },
+                    {
+                        question: "Bagaimanakah remote inframerah membedakan perintah antara tombol daya (power) dengan tombol volume suara?",
+                        visualType: "waves",
+                        choices: [
+                            "Mengirimkan kode biner unik dalam bentuk kedipan cahaya berkecepatan tinggi",
+                            "Menggunakan warna inframerah yang berbeda-beda tiap tombol",
+                            "Mengubah kekuatan baterai secara otomatis",
+                            "Mengirimkan suhu yang berbeda ke penerima sensor"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Setiap tombol pada remote memancarkan deretan sinyal pulsa cahaya biner unik (kode digital) yang dimodulasi (biasanya pada frekuensi 38 kHz) untuk dibaca penerima."
+                    },
+                    {
+                        question: "Komponen elektronik apa di ujung remote IR yang berfungsi memancarkan sinyal inframerah?",
+                        visualType: "led",
+                        choices: [
+                            "Infrared LED (LED IR)",
+                            "Sensor LDR",
+                            "Photo Transistor",
+                            "Piezoelectric Buzzer"
+                        ],
+                        correctIndex: 0,
+                        explanation: "LED IR memancarkan cahaya tak kasat mata ketika mendapatkan tegangan/arus listrik sesuai instruksi mikrokontroler internal remote."
+                    },
+                    {
+                        question: "Apa hambatan terbesar sinyal remote inframerah saat digunakan di dalam ruangan?",
+                        visualType: "barrier",
+                        choices: [
+                            "Sifat sinyalnya searah (Line of Sight) dan tidak bisa menembus dinding penghalang",
+                            "Sinyal rusak bila terkena frekuensi Wi-Fi router",
+                            "Sinyal dapat dibelokkan dengan mudah oleh aliran AC",
+                            "Sinyal diserap habis oleh molekul oksigen murni"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Sinar inframerah bersifat merambat lurus dan tidak sanggup menembus partisi padat atau tembok tebal (memerlukan garis pandang lurus atau Line of Sight)."
+                    }
+                ]
+            },
+            {
+                id: 2,
+                title: "Pengenalan IR Receiver",
+                tag: "MISI 2",
+                description: "Memahami sensor khusus penerima sinyal inframerah sebagai input utama di mikrokontroler.",
+                xpReward: 500,
+                questions: [
+                    {
+                        question: "Apakah peran utama dari komponen IR Receiver dalam sebuah projek robotika / sistem pintar?",
+                        visualType: "receiver",
+                        choices: [
+                            "Menerima sinyal pulsa infrared dan mengubahnya jadi data digital listrik",
+                            "Memancarkan cahaya merah terang ke seluruh penjuru ruangan",
+                            "Mengisi daya baterai Arduino secara nirkabel",
+                            "Menyimpan kode biner program di dalam memorinya"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Sensor ini mendeteksi pancaran inframerah pada frekuensi tertentu (misal 38 kHz) dan menerjemahkannya ke bentuk pulsa digital yang dapat diproses Arduino."
+                    },
+                    {
+                        question: "Di dalam klasifikasi arsitektur komputer/IoT, sensor IR Receiver dikategorikan sebagai...",
+                        visualType: "iodiagram",
+                        choices: [
+                            "Perangkat Input (Input Device)",
+                            "Perangkat Output (Output Device)",
+                            "Unit Pemroses Utama (CPU)",
+                            "Perangkat Penyimpanan Statis"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Karena tugasnya mendeteksi stimulus luar (lingkungan fisik) untuk dikirimkan ke mikrokontroler, maka ia diklasifikasikan sebagai input device."
+                    },
+                    {
+                        question: "Berapa jumlah pin standar pada modul sensor IR Receiver (seperti TSOP382 atau yang digunakan di Wokwi)?",
+                        visualType: "pins3",
+                        choices: [
+                            "3 kaki/pin",
+                            "2 kaki/pin",
+                            "4 kaki/pin",
+                            "5 kaki/pin"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Kaki-kaki standarnya terdiri dari 3 jalur utama: VCC untuk daya, GND sebagai ground sirkuit, dan OUT/DATA untuk mengirimkan sinyal ke board mikrokontroler."
+                    },
+                    {
+                        question: "Bentuk data yang dikeluarkan oleh pin OUT pada IR Receiver adalah...",
+                        visualType: "binary",
+                        choices: [
+                            "Sinyal digital biner (pulsa tegangan tinggi dan rendah)",
+                            "Sinyal gelombang radio analog tanpa modulasi",
+                            "Suhu ruangan dalam derajat Celcius",
+                            "Arus tegangan tinggi AC bolak-balik"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Sensor memproses gelombang cahaya 38 kHz lalu merubahnya menjadi rangkaian logika 0 dan 1 (data digital) yang mudah dipahami port digital Arduino."
+                    },
+                    {
+                        question: "Apa fungsi filter internal hitam-gelap pada kaca penutup sensor IR Receiver?",
+                        visualType: "filter",
+                        choices: [
+                            "Memblokir cahaya matahari/lampu ruangan biasa agar tidak mengganggu sinyal IR",
+                            "Menambah estetika agar sensor tampak keren",
+                            "Menyerap suhu panas berlebih dari mesin Arduino",
+                            "Meningkatkan tegangan listrik masukan secara pasif"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Filter gelap pada plastik pembungkus sensor bertujuan menolak radiasi cahaya tampak (noise) sehingga hanya sinar inframerah saja yang dapat memicu sensor."
+                    }
+                ]
+            },
+            {
+                id: 3,
+                title: "Identifikasi Pin Sensor",
+                tag: "MISI 3",
+                description: "Mengidentifikasi fungsi pin daya dan data agar tidak salah saat merangkai di simulator.",
+                xpReward: 500,
+                questions: [
+                    {
+                        question: "Pin VCC pada modul sensor IR Receiver dihubungkan ke sumber tegangan berapa volt di Arduino?",
+                        visualType: "vccpin",
+                        choices: [
+                            "5 Volt (5V)",
+                            "3.3 Volt (3.3V)",
+                            "9 Volt (Vin)",
+                            "Aref (Analog Reference)"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Modul sensor IR standard di Wokwi menggunakan suplai tegangan 5V dari Arduino untuk dapat bekerja secara optimal."
+                    },
+                    {
+                        question: "Manakah koneksi yang tepat untuk pin GND pada sensor IR Receiver?",
+                        visualType: "gndpin",
+                        choices: [
+                            "Dihubungkan ke pin GND pada Arduino",
+                            "Dihubungkan langsung ke pin Analog A0",
+                            "Dihubungkan ke sumber tegangan positif 5V",
+                            "Dibiarkan tanpa sambungan kabel"
+                        ],
+                        correctIndex: 0,
+                        explanation: "GND (Ground) adalah referensi nol volt sirkuit, wajib dihubungkan ke ground (GND) bersama pada mikrokontroler Arduino."
+                    },
+                    {
+                        question: "Di dalam diagram rangkaian modul Anda, pin OUT sensor IR Receiver disambungkan ke pin mana di Arduino?",
+                        visualType: "outpin",
+                        choices: [
+                            "Pin Digital 2",
+                            "Pin Analog A5",
+                            "Pin PWM 10",
+                            "Pin Reset"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Sesuai wiring di modul dan kode program `const int RECV_PIN = 2`, pin OUT sensor dihubungkan ke Pin Digital 2 sebagai pin interupsi digital."
+                    },
+                    {
+                        question: "Apa akibat fatal jika kaki VCC dan kaki GND pada sensor IR terhubung terbalik secara fisik?",
+                        visualType: "explosion",
+                        choices: [
+                            "Sensor akan mengalami arus pendek (korsleting) dan berisiko rusak/terbakar",
+                            "Sinyal remote akan terpantul kembali secara otomatis",
+                            "Lampu LED akan menyala lebih terang",
+                            "Warna kabel penghubung akan berubah dengan sendirinya"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Koneksi daya yang terbalik dapat menyebabkan kelebihan beban termal pada chip decoder internal sensor, sehingga komponen akan langsung rusak/mati."
+                    },
+                    {
+                        question: "Kabel warna apa yang paling umum disepakati secara internasional untuk menandai sirkuit Ground (GND)?",
+                        visualType: "wirecolor",
+                        choices: [
+                            "Hitam",
+                            "Merah",
+                            "Kuning",
+                            "Hijau"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Dalam standar pengkabelan elektronik, warna Hitam digunakan untuk GND/Ground, dan Merah untuk VCC/Positif."
+                    }
+                ]
+            },
+            {
+                id: 4,
+                title: "Komponen Output",
+                tag: "MISI 4",
+                description: "Menguji cara kerja LED sebagai output dan pentingnya penggunaan resistor pengaman.",
+                xpReward: 500,
+                questions: [
+                    {
+                        question: "Bagaimanakah cara kita membedakan kaki positif (Anoda) dan kaki negatif (Katoda) pada LED fisik biasa?",
+                        visualType: "ledlegs",
+                        choices: [
+                            "Kaki positif memiliki fisik kawat yang lebih panjang",
+                            "Kaki negatif selalu dibungkus dengan plastik biru",
+                            "Kaki positif memiliki ukuran kepala lampu yang lebih lebar",
+                            "Kedua kaki LED selalu memiliki ukuran yang sama persis"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Secara fisik, kaki anoda (positif) dibuat lebih panjang dibanding katoda (negatif) untuk memudahkan identifikasi polaritas bagi pembuat sirkuit."
+                    },
+                    {
+                        question: "Mengapa resistor 220 Ohm dipasang seri dengan lampu LED pada rangkaian Arduino Anda?",
+                        visualType: "resistorseries",
+                        choices: [
+                            "Membatasi arus listrik agar LED tidak putus karena kelebihan tegangan",
+                            "Menyimpan daya listrik cadangan ketika baterai Arduino habis",
+                            "Mengubah kedipan LED menjadi suara secara langsung",
+                            "Meningkatkan kecepatan respon sinyal inframerah"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Arduino mengeluarkan tegangan 5V pada pin output-nya, sedangkan LED merah hanya memerlukan ~2V. Resistor berfungsi menurunkan arus/tegangan sisa agar LED tidak rusak."
+                    },
+                    {
+                        question: "Urutan warna gelang untuk resistor dengan nilai hambatan sebesar 220 Ohm adalah...",
+                        visualType: "resistorcolor",
+                        choices: [
+                            "Merah, Merah, Cokelat, Emas",
+                            "Cokelat, Hitam, Merah, Emas",
+                            "Kuning, Ungu, Cokelat, Emas",
+                            "Merah, Merah, Merah, Perak"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Berdasarkan tabel kode warna resistor: Merah (2), Merah (2), Cokelat (pengali 10), Emas (toleransi 5%). Hasilnya: 22 x 10 = 220 Ohm."
+                    },
+                    {
+                        question: "Kaki negatif (Katoda) pada LED dihubungkan menuju ke...",
+                        visualType: "ledtOGND",
+                        choices: [
+                            "GND (lewat resistor)",
+                            "Pin 5V Arduino",
+                            "Pin OUT Sensor IR",
+                            "Pin Analog A1"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Kaki negatif (katoda) LED harus terhubung ke Ground (GND) untuk melengkapi rangkaian tertutup agar arus listrik dapat mengalir."
+                    },
+                    {
+                        question: "Sifat khas komponen LED (Light Emitting Diode) di dalam menyalurkan arus listrik adalah...",
+                        visualType: "diodeone-way",
+                        choices: [
+                            "Hanya dapat mengalirkan arus listrik dalam satu arah saja (searah)",
+                            "Dapat mengalirkan arus listrik bolak-balik tanpa batas",
+                            "Memutus otomatis arus listrik jika suhu ruangan di atas 40 derajat",
+                            "Mengubah tegangan AC menjadi gelombang suara radio"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Diode memiliki sifat semikonduktor satu arah. LED hanya akan menyala jika dipasang secara maju (forward-biased) dari Anoda ke Katoda."
+                    }
+                ]
+            },
+            {
+                id: 5,
+                title: "Pemahaman Rangkaian",
+                tag: "MISI 5",
+                description: "Memeriksa jalur koneksi pada simulator Wokwi untuk meminimalkan error simulasi.",
+                xpReward: 500,
+                questions: [
+                    {
+                        question: "Berdasarkan gambar skema Wokwi pada modul, LED merah (LED_PIN_2) dihubungkan ke pin Arduino nomor...",
+                        visualType: "led2pin",
+                        choices: [
+                            "Pin Digital 4",
+                            "Pin Digital 3",
+                            "Pin Analog A2",
+                            "Pin Digital 13"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Sesuai kode program: `const int LED_PIN_2 = 4`, LED merah kedua dikoneksikan ke Pin Digital 4 Arduino."
+                    },
+                    {
+                        question: "Di simulator Wokwi, untuk menghubungkan satu titik komponen ke titik lainnya kita menggunakan...",
+                        visualType: "jumperwire",
+                        choices: [
+                            "Kabel jumper digital (klik kaki pin lalu klik pin tujuan)",
+                            "Lem khusus rangkaian nirkabel",
+                            "Kabel tembaga tebal berarus tinggi",
+                            "Kabel jaringan LAN RJ45"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Pada platform simulasi Wokwi, Anda cukup melakukan klik pada pin komponen, lalu klik pin target pada Arduino untuk membuat kabel jumper virtual."
+                    },
+                    {
+                        question: "Manakah pin Arduino yang menyediakan pasokan daya stabil 5 Volt untuk menghidupkan sensor?",
+                        visualType: "pin5V",
+                        choices: [
+                            "Pin berlabel 5V di kolom POWER",
+                            "Pin berlabel IOREF",
+                            "Pin Digital 13",
+                            "Pin berlabel AREF"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Arduino Uno memiliki pin regulasi bertuliskan '5V' di baris bawah POWER untuk memberikan output daya stabil sebesar 5V DC."
+                    },
+                    {
+                        question: "Apa warna pin terminal DAT/OUT pada sensor IR Receiver yang digambarkan dalam diagram?",
+                        visualType: "yellowwire",
+                        choices: [
+                            "Dihubungkan dengan kabel Kuning ke Pin 2",
+                            "Dihubungkan dengan kabel Merah ke 5V",
+                            "Dihubungkan dengan kabel Hitam ke GND",
+                            "Dihubungkan dengan kabel Biru ke Pin 13"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Berdasarkan gambar skema yang ada di modul Anda, kabel berwarna Kuning ditarik dari DAT/OUT sensor IR menuju ke Pin Digital 2 Arduino."
+                    },
+                    {
+                        question: "Berapakah jumlah LED total yang digunakan pada projek praktikum ini?",
+                        visualType: "twoleds",
+                        choices: [
+                            "2 Buah LED (Satu Hijau dan Satu Merah)",
+                            "1 Buah LED Merah saja",
+                            "3 Buah LED RGB berwarna-warni",
+                            "Tanpa menggunakan LED sama sekali"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Rangkaian pada modul Wokwi menggunakan dua buah LED: LED pertama di Pin 3 (warna Hijau) dan LED kedua di Pin 4 (warna Merah)."
+                    }
+                ]
+            },
+            {
+                id: 6,
+                title: "Library IRremote",
+                tag: "MISI 6",
+                description: "Menggali fungsi perpustakaan kode (library) untuk kemudahan decoding protokol remote.",
+                xpReward: 500,
+                questions: [
+                    {
+                        question: "Mengapa kita harus mengimpor library <IRremote.hpp> dalam kode program projek kita?",
+                        visualType: "libraryicon",
+                        choices: [
+                            "Agar kita tidak perlu menulis baris kode rumit untuk membaca protokol frekuensi sensor secara manual",
+                            "Untuk menghemat penggunaan daya baterai Arduino secara drastis",
+                            "Agar simulasi di web Wokwi dapat berjalan tanpa internet",
+                            "Untuk mengubah sinyal remote menjadi teks bahasa Indonesia"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Library menyediakan kumpulan fungsi siap pakai untuk mendeteksi, mendecode, dan menerjemahkan berbagai protokol komunikasi remote IR (seperti NEC, Sony, RC5) secara instan."
+                    },
+                    {
+                        question: "Siapakah pembuat / kontributor utama library IRremote yang disebutkan dalam modul?",
+                        visualType: "arminbadge",
+                        choices: [
+                            "Armin Joachimsmeyer",
+                            "Steve Jobs",
+                            "Massimo Banzi",
+                            "Linus Torvalds"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Sesuai petunjuk modul di bagian PlatformIO, pembuat library IRremote yang sangat populer ini adalah Armin Joachimsmeyer."
+                    },
+                    {
+                        question: "Bagaimanakah baris kode yang benar untuk menyertakan (include) library IRremote versi terbaru di program?",
+                        visualType: "includecode",
+                        choices: [
+                            "#include <IRremote.hpp>",
+                            "import IRremote.h;",
+                            "include [IRremote.hpp]",
+                            "#use IRremote"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Bahasa C++ Arduino menggunakan preprocessor directive `#include <IRremote.hpp>` (atau `.h` untuk versi lawas) untuk menyertakan pustaka kode eksternal."
+                    },
+                    {
+                        question: "Di mana kita mencari dan mengunduh library IRremote jika kita bekerja dengan editor Visual Studio Code?",
+                        visualType: "platformio",
+                        choices: [
+                            "Menu Library manager di ekstensi PlatformIO",
+                            "Mencari langsung di website Google Drive",
+                            "Mengunduhnya secara otomatis lewat browser Wokwi",
+                            "Meng-copy paste manual file .dll komputer"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Berdasarkan penjelasan modul Anda, instalasi library pada VS Code dilakukan melalui manajemen pustaka di PlatformIO."
+                    },
+                    {
+                        question: "Perintah awal untuk mengaktifkan proses penerimaan sinyal pada sensor dalam `setup()` adalah...",
+                        visualType: "begincode",
+                        choices: [
+                            "IrReceiver.begin(RECV_PIN, ENABLE_LED_FEEDBACK);",
+                            "IrReceiver.startSensor(2);",
+                            "pinMode(RECV_PIN, INPUT);",
+                            "Serial.begin(9600);"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Fungsi `IrReceiver.begin` menginisialisasi pin sensor yang ditunjuk dan mengaktifkan umpan balik lampu built-in sebagai penanda sinyal masuk."
+                    }
+                ]
+            },
+            {
+                id: 7,
+                title: "Alur Kerja & Logika Program",
+                tag: "MISI 7",
+                description: "Menganalisis logika pemrosesan data biner dari remote menuju ke aksi menyala/mati LED.",
+                xpReward: 500,
+                questions: [
+                    {
+                        question: "Sebutkan alur kerja sistem projek yang benar dari awal tombol ditekan hingga aksi output terjadi!",
+                        visualType: "flowchart",
+                        choices: [
+                            "Remote IR → IR Receiver → Arduino → LED",
+                            "LED → Arduino → IR Receiver → Remote IR",
+                            "IR Receiver → Remote IR → Arduino → LED",
+                            "Arduino → Remote IR → LED → IR Receiver"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Sinyal cahaya dipancarkan oleh Remote IR, ditangkap oleh sensor IR Receiver, diproses datanya oleh otak Arduino, baru kemudian Arduino mengirim sinyal menyalakan LED."
+                    },
+                    {
+                        question: "Apakah fungsi dari pengujian kondisi `if (IrReceiver.decode())` dalam fungsi loop?",
+                        visualType: "decodecode",
+                        choices: [
+                            "Memeriksa apakah ada sinyal inframerah masuk yang berhasil diterjemahkan",
+                            "Mengubah warna LED secara otomatis setiap 1 detik",
+                            "Menghapus seluruh memori program di Arduino",
+                            "Memaksa simulator Wokwi untuk me-restart otomatis"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Metode `.decode()` bernilai TRUE jika sensor berhasil membaca paket sinyal remote lengkap yang baru masuk, lalu menyimpan datanya ke memori sementaranya."
+                    },
+                    {
+                        question: "Mengapa kita wajib memanggil fungsi `IrReceiver.resume()` di akhir blok `if` pada fungsi loop?",
+                        visualType: "resumecode",
+                        choices: [
+                            "Mengosongkan buffer sensor agar siap menerima sinyal perintah berikutnya",
+                            "Membuat program Arduino berhenti bekerja selamanya",
+                            "Mengaktifkan kembali koneksi internet browser",
+                            "Mengatur ulang level kecerahan lampu LED"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Jika `.resume()` tidak dipanggil, sensor akan terkunci pada data terakhir yang diterima dan tidak akan bisa mendeteksi tombol remote yang ditekan berikutnya."
+                    },
+                    {
+                        question: "Untuk apa perintah `Serial.begin(9600)` diletakkan pada bagian `void setup()`?",
+                        visualType: "serialcode",
+                        choices: [
+                            "Membuka jalur komunikasi data kecepatan 9600 bps antara Arduino dan Serial Monitor komputer",
+                            "Mengatur delay kedipan LED menjadi tepat 9,6 detik",
+                            "Menghitung jumlah komponen fisik secara otomatis",
+                            "Mengubah bahasa pemrograman ke format biner murni"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Perintah ini meluncurkan fitur Serial Monitor agar pengguna dapat menginspeksi jalannya data (debugging) dari Arduino melalui port serial."
+                    },
+                    {
+                        question: "Tipe data `bool` (boolean) yang digunakan pada variabel status LED berfungsi menyimpan nilai berupa...",
+                        visualType: "booleantoggle",
+                        choices: [
+                            "True atau False (Logika Benar atau Salah)",
+                            "Angka desimal tak terhingga",
+                            "Karakter huruf abjad dari A sampai Z",
+                            "Kumpulan kode warna RGB dalam format heksadesimal"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Tipe data Boolean hanya memiliki dua keadaan logika: `true` (HIGH/aktif) atau `false` (LOW/tidak aktif)."
+                    }
+                ]
+            },
+            {
+                id: 8,
+                title: "Membaca Command & Kode Hex",
+                tag: "MISI 8",
+                description: "Mempelajari penerjemahan nilai tombol fisik ke format kode Hexadecimal sirkuit.",
+                xpReward: 500,
+                questions: [
+                    {
+                        question: "Tombol angka '1' pada remote Wokwi jika ditekan akan menghasilkan kode command hexadecimal sebesar...",
+                        visualType: "key1hex",
+                        choices: [
+                            "0x30",
+                            "0x18",
+                            "0xA2",
+                            "0xE2"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Berdasarkan deklarasi makro dalam modul: `#define CMD_KEY_1 0x30`, tombol nomor '1' diwakili nilai heksadesimal `0x30`."
+                    },
+                    {
+                        question: "Kode heksadesimal `0x18` dikirimkan saat Anda menekan tombol remote nomor...",
+                        visualType: "key2hex",
+                        choices: [
+                            "Tombol 2",
+                            "Tombol 1",
+                            "Tombol Menu",
+                            "Tombol Power"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Sesuai pendefinisian kode program pada latihan modul Anda: `#define CMD_KEY_2 0x18`, heksadesimal `0x18` mewakili tombol nomor '2'."
+                    },
+                    {
+                        question: "Berapakah nilai desimal (basis 10) dari bilangan heksadesimal `0x30`?",
+                        visualType: "hexconversion",
+                        choices: [
+                            "48",
+                            "30",
+                            "16",
+                            "162"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Konversi `0x30` ke desimal: $3 \times 16^1 + 0 \times 16^0 = 48 + 0 = 48$."
+                    },
+                    {
+                        question: "Bagaimanakah baris instruksi untuk memproses data command tombol remote yang masuk di program?",
+                        visualType: "commandcode",
+                        choices: [
+                            "IrReceiver.decodedIRData.command",
+                            "IrReceiver.getButton()",
+                            "digitalRead(RECV_PIN)",
+                            "Serial.read(button_val)"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Library IRremote menyimpan kode perintah tombol yang dibaca di dalam variabel berstruktur `IrReceiver.decodedIRData.command`."
+                    },
+                    {
+                        question: "Fungsi bawaan Arduino yang digunakan untuk mencetak tulisan ke layar debugging adalah...",
+                        visualType: "serialprint",
+                        choices: [
+                            "Serial.print() / Serial.println()",
+                            "printText()",
+                            "cout << text;",
+                            "system.out.println()"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Objek `Serial` memiliki metode `print()` dan `println()` (dengan baris baru) untuk mentransmisikan data teks ke layar monitor pengembang."
+                    }
+                ]
+            },
+            {
+                id: 9,
+                title: "Eksperimen Kode Wokwi",
+                tag: "MISI 9",
+                description: "Menganalisis hasil dari interaksi fisik remote dengan perubahan durasi kedipan LED.",
+                xpReward: 500,
+                questions: [
+                    {
+                        question: "Apa perilaku spesifik LED Hijau (LED_PIN) saat Anda menekan tombol '1' pada remote sesuai kode program?",
+                        visualType: "ledblink",
+                        choices: [
+                            "Berkedip sebanyak 2 kali dengan selang waktu tertentu",
+                            "Menyala terus-menerus tanpa pernah mati",
+                            "Mati seketika dan tidak merespon tombol lainnya",
+                            "Berkedip cepat tanpa henti sampai baterai dilepas"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Di dalam blok `if (IrReceiver.decodedIRData.command == CMD_KEY_1)`, instruksi menulis HIGH dan LOW bergantian sebanyak 2 kali dengan jeda `delay(300)` milidetik."
+                    },
+                    {
+                        question: "Berapakah total durasi waktu mati dan menyala (delay) pada setiap satu kedipan LED dalam program tersebut?",
+                        visualType: "stopwatch",
+                        choices: [
+                            "300 milidetik (0.3 detik)",
+                            "3 detik",
+                            "9600 milidetik",
+                            "500 milidetik"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Perintah `delay(300)` menghentikan eksekusi kode program sementara selama 300 milidetik (atau setara 0,3 detik)."
+                    },
+                    {
+                        question: "Apa fungsi dari baris program `pinMode(LED_PIN, OUTPUT);` di setup()?",
+                        visualType: "pinmodecode",
+                        choices: [
+                            "Mengonfigurasi pin Arduino sebagai keluaran (mengirimkan daya/tegangan)",
+                            "Membaca sensor cahaya luar ruangan secara periodik",
+                            "Membatasi arus listrik resistor agar hemat baterai",
+                            "Mengatur kecerahan lampu secara otomatis"
+                        ],
+                        correctIndex: 0,
+                        explanation: "`pinMode` digunakan untuk menetapkan peran suatu pin. Mode `OUTPUT` mengonfigurasi pin agar bisa menyuplai tegangan listrik keluar untuk menghidupkan komponen luar."
+                    },
+                    {
+                        question: "Perintah program untuk mematikan LED agar tidak ada tegangan yang keluar dari pin Arduino adalah...",
+                        visualType: "digitalwritecode",
+                        choices: [
+                            "digitalWrite(LED_PIN, LOW);",
+                            "digitalWrite(LED_PIN, HIGH);",
+                            "analogWrite(LED_PIN, 0);",
+                            "pinMode(LED_PIN, INPUT);"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Menetapkan kondisi `LOW` melalui `digitalWrite()` menurunkan level tegangan pin output digital menjadi 0 Volt (GND/mati)."
+                    },
+                    {
+                        question: "Apa guna flag parameter `ENABLE_LED_FEEDBACK` pada deklarasi `IrReceiver.begin()`?",
+                        visualType: "feedbackled",
+                        choices: [
+                            "Menyalakan lampu LED internal (Built-In Pin 13) secara otomatis setiap kali mendeteksi sinyal masuk",
+                            "Mengaktifkan speaker agar mengeluarkan suara bip",
+                            "Membatasi penggunaan remote di luar batas ruangan",
+                            "Membuat teks heksadesimal bercahaya di monitor komputer"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Flag ini memberikan instruksi bawaan bagi library untuk mengedipkan LED bawaan Arduino di pin 13 saat data remote diterima, sebagai konfirmasi visual."
+                    }
+                ]
+            },
+            {
+                id: 10,
+                title: "Modifikasi & Troubleshooting",
+                tag: "MISI 10",
+                description: "Latihan pemecahan masalah (troubleshooting) dan pemenuhan instruksi pengumpulan tugas sekolah.",
+                xpReward: 500,
+                questions: [
+                    {
+                        question: "Berdasarkan instruksi Tugas Pengembangan, jika tombol '3' ditekan, LED diprogram agar kedip lambat. Berapa delay yang cocok?",
+                        visualType: "slowclock",
+                        choices: [
+                            "Meningkatkan nilai delay (misal dari 300ms menjadi 1000ms)",
+                            "Menurunkan nilai delay menjadi 50ms",
+                            "Menghapus seluruh perintah delay di dalam program",
+                            "Mengubah pin output LED ke pin Analog"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Untuk menghasilkan kedipan yang lebih lambat, kita harus memperpanjang waktu tunggu program (delay), misalnya menaikkannya menjadi 1000 milidetik (1 detik)."
+                    },
+                    {
+                        question: "Jika simulasi dijalankan di Wokwi namun LED tidak menyala saat remote ditekan, apa pemeriksaan pertama yang harus Anda lakukan?",
+                        visualType: "brokenwire",
+                        choices: [
+                            "Memastikan kaki Anoda/Katoda LED tidak terbalik dan kabel pin data tidak salah jalur",
+                            "Membeli sensor fisik baru di toko elektronik terdekat",
+                            "Menekan tombol keyboard komputer sekeras-kerasnya",
+                            "Mengganti kabel USB komputer dengan yang baru"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Kesalahan polaritas kaki LED (terbalik) atau salah menghubungkan kabel pin data (misal di program tertulis Pin 2 tapi kabel dicolok ke Pin 5) adalah penyebab error tersering."
+                    },
+                    {
+                        question: "Apakah kegunaan utama dari simulator online Wokwi bagi siswa sekolah?",
+                        visualType: "wokwiplatform",
+                        choices: [
+                            "Dapat mempraktikkan proyek sirkuit elektronik secara gratis tanpa risiko kerusakan alat fisik",
+                            "Mengedit video pembelajaran dengan kualitas tinggi",
+                            "Mengirimkan email tugas secara langsung ke guru tanpa menulis isi",
+                            "Mempercepat kecepatan koneksi internet di rumah"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Wokwi adalah simulator berbasis browser yang sangat membantu untuk merancang rangkaian IoT & mikrokontroler secara interaktif dan aman."
+                    },
+                    {
+                        question: "Format penulisan Judul (Subject) email yang benar untuk mengumpulkan tugas ini ke guru Anda adalah...",
+                        visualType: "mailsubject",
+                        choices: [
+                            "Latihan Projek Arduino dengan Remote Infrared dan LED menggunakan Simulator Online WOKWI",
+                            "TUGAS ARDUINO INFRARED SAYA SELESAI GURU",
+                            "Simulasi Wokwi Tombol Remote IR dan LED Merah",
+                            "imanda.fachruddin@gmail.com - Tugas Sekolah"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Sesuai petunjuk modul di bab instruksi pengumpulan, judul subject email wajib ditulis persis: 'Latihan Projek Arduino dengan Remote Infrared dan LED menggunakan Simulator Online WOKWI'."
+                    },
+                    {
+                        question: "Ke alamat email manakah tugas praktikum Wokwi ini harus dikirimkan sesuai petunjuk modul?",
+                        visualType: "maillogo",
+                        choices: [
+                            "id.imanda.fachruddin@gmail.com",
+                            "wokwi.support@gmail.com",
+                            "armin.joachimsmeyer@gmail.com",
+                            "arduino.academy@edu.id"
+                        ],
+                        correctIndex: 0,
+                        explanation: "Berdasarkan instruksi pengumpulan tugas pada lembar modul: Alamat email pengumpulannya adalah id.imanda.fachruddin@gmail.com."
+                    }
+                ]
+            }
+        ];
+
+        // State variables
+        let currentMission = null;
+        let currentQuestionIdx = 0;
+        let playerXp = 0;
+        let playerLevel = 1;
+        let playerName = "Student";
+        let playerAvatar = "🤖";
+        let scoreInMission = 0;
+        let completedMissions = {};
+
+        // SVG Drawing Helper Engine to render diagrams based on type
+        function getSVG(type) {
+            const base = `<svg viewBox="0 0 200 150" class="w-full h-full max-h-[160px]" xmlns="http://www.w3.org/2000/svg">`;
+            let content = '';
+
+            switch(type) {
+                case "spectrum":
+                    content = `
+                        <!-- Electromagnetic spectrum grid -->
+                        <rect x="10" y="30" width="180" height="40" rx="6" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+                        <line x1="30" y1="30" x2="30" y2="70" stroke="#475569" stroke-dasharray="2,2"/>
+                        <line x1="70" y1="30" x2="70" y2="70" stroke="#475569" stroke-dasharray="2,2"/>
+                        <line x1="120" y1="30" x2="120" y2="70" stroke="#475569" stroke-dasharray="2,2"/>
+                        <line x1="160" y1="30" x2="160" y2="70" stroke="#475569" stroke-dasharray="2,2"/>
+                        <text x="15" y="55" font-family="monospace" font-size="8" fill="#a855f7">UV</text>
+                        <text x="40" y="55" font-family="monospace" font-size="8" fill="#3b82f6">VISUAL (ME-JI-KU)</text>
+                        <text x="130" y="55" font-family="monospace" font-size="9" fill="#f43f5e" font-weight="bold">INFRARED</text>
+                        <text x="10" y="90" font-family="sans-serif" font-size="8" fill="#94a3b8">Panjang Gelombang (nm) bertambah &rarr;</text>
+                        <circle cx="145" cy="50" r="15" fill="#f43f5e" opacity="0.3"/>
+                        <circle cx="145" cy="50" r="5" fill="#f43f5e"/>
+                    `;
+                    break;
+                case "remotes":
+                    content = `
+                        <!-- Remote visual diagram -->
+                        <rect x="75" y="15" width="50" height="120" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+                        <circle cx="100" cy="35" r="8" fill="#f43f5e"/> <!-- Power btn -->
+                        <rect x="85" y="55" width="12" height="12" rx="2" fill="#475569"/>
+                        <rect x="103" y="55" width="12" height="12" rx="2" fill="#475569"/>
+                        <rect x="85" y="75" width="12" height="12" rx="2" fill="#475569"/>
+                        <rect x="103" y="75" width="12" height="12" rx="2" fill="#475569"/>
+                        <rect x="85" y="95" width="30" height="12" rx="2" fill="#0ea5e9"/>
+                        <path d="M100,5 L100,15" stroke="#f43f5e" stroke-width="3" stroke-linecap="round"/>
+                        <path d="M90,5 L100,15 M110,5 L100,15" stroke="#f43f5e" stroke-width="1.5" stroke-linecap="round" opacity="0.5"/>
+                    `;
+                    break;
+                case "waves":
+                    content = `
+                        <!-- Pulsing modular wavelength signal -->
+                        <path d="M 10 75 L 30 75 L 30 20 L 60 20 L 60 130 L 90 130 L 90 75 L 120 75 L 120 20 L 150 20 L 150 130 L 180 130" fill="none" stroke="#a855f7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <text x="10" y="145" font-family="monospace" font-size="8" fill="#a855f7">Modulasi Frekuensi 38KHz</text>
+                    `;
+                    break;
+                case "led":
+                    content = `
+                        <!-- LED component illustration -->
+                        <path d="M85,90 L85,20 C85,20 115,20 115,20 L115,90 Z" fill="#ef4444" opacity="0.3"/>
+                        <path d="M85,85 L115,85 L115,90 L85,90 Z" fill="#b91c1c"/>
+                        <rect x="92" y="25" width="16" height="55" rx="3" fill="#f87171"/>
+                        <line x1="93" y1="90" x2="93" y2="140" stroke="#94a3b8" stroke-width="2"/>
+                        <line x1="107" y1="90" x2="107" y2="125" stroke="#94a3b8" stroke-width="2"/>
+                        <text x="120" y="115" font-family="sans-serif" font-size="9" fill="#10b981">+ Anoda</text>
+                        <text x="120" y="135" font-family="sans-serif" font-size="9" fill="#ef4444">- Katoda</text>
+                    `;
+                    break;
+                case "barrier":
+                    content = `
+                        <!-- Wall obstacle illustration -->
+                        <rect x="75" y="10" width="50" height="130" fill="#1e293b" stroke="#f43f5e" stroke-width="2" rx="4"/>
+                        <text x="83" y="75" font-family="sans-serif" font-weight="bold" font-size="10" fill="#ef4444">TEMBOK</text>
+                        <!-- Ray hits wall -->
+                        <line x1="10" y1="40" x2="70" y2="40" stroke="#38bdf8" stroke-width="3" stroke-dasharray="5,5"/>
+                        <polygon points="70,35 75,40 70,45" fill="#38bdf8"/>
+                        <!-- Bounce back -->
+                        <path d="M70,40 Q40,10 10,20" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="3,3"/>
+                    `;
+                    break;
+                case "receiver":
+                    content = `
+                        <!-- IR Receiver module sketch -->
+                        <rect x="65" y="30" width="70" height="70" rx="10" fill="#1e293b" stroke="#10b981" stroke-width="2"/>
+                        <!-- Lens cap -->
+                        <circle cx="100" cy="55" r="18" fill="#0f172a" stroke="#10b981" stroke-width="2"/>
+                        <circle cx="100" cy="55" r="12" fill="#0284c7" opacity="0.7"/>
+                        <!-- Pins -->
+                        <line x1="85" y1="100" x2="85" y2="145" stroke="#94a3b8" stroke-width="3"/>
+                        <line x1="100" y1="100" x2="100" y2="145" stroke="#94a3b8" stroke-width="3"/>
+                        <line x1="115" y1="100" x2="115" y2="145" stroke="#94a3b8" stroke-width="3"/>
+                    `;
+                    break;
+                case "iodiagram":
+                    content = `
+                        <!-- Block diagram Input / MCU / Output -->
+                        <rect x="10" y="50" width="45" height="40" rx="4" fill="#06b6d4" opacity="0.4"/>
+                        <text x="15" y="75" font-family="sans-serif" font-size="9" font-weight="bold" fill="#ffffff">INPUT</text>
+                        <line x1="55" y1="70" x2="80" y2="70" stroke="#ffffff" stroke-width="2"/>
+                        <polygon points="80,66 85,70 80,74" fill="#ffffff"/>
+                        
+                        <rect x="85" y="45" width="45" height="50" rx="4" fill="#8b5cf6" opacity="0.4"/>
+                        <text x="93" y="75" font-family="sans-serif" font-size="9" font-weight="bold" fill="#ffffff">MCU</text>
+                        <line x1="130" y1="70" x2="155" y2="70" stroke="#ffffff" stroke-width="2"/>
+                        <polygon points="155,66 160,70 155,74" fill="#ffffff"/>
+
+                        <rect x="160" y="50" width="45" height="40" rx="4" fill="#10b981" opacity="0.4"/>
+                        <text x="163" y="75" font-family="sans-serif" font-size="9" font-weight="bold" fill="#ffffff">OUTPUT</text>
+                    `;
+                    break;
+                case "pins3":
+                    content = `
+                        <!-- Sensor Module Pins VCC GND OUT -->
+                        <rect x="50" y="20" width="100" height="60" rx="6" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+                        <circle cx="100" cy="45" r="12" fill="#3b4f6b"/>
+                        <line x1="70" y1="80" x2="70" y2="130" stroke="#ef4444" stroke-width="3"/> <!-- VCC -->
+                        <line x1="100" y1="80" x2="100" y2="130" stroke="#000000" stroke-width="3"/> <!-- GND -->
+                        <line x1="130" y1="80" x2="130" y2="130" stroke="#eab308" stroke-width="3"/> <!-- OUT -->
+                        <text x="63" y="145" font-family="monospace" font-size="8" fill="#ef4444">VCC</text>
+                        <text x="93" y="145" font-family="monospace" font-size="8" fill="#94a3b8">GND</text>
+                        <text x="123" y="145" font-family="monospace" font-size="8" fill="#eab308">OUT</text>
+                    `;
+                    break;
+                case "binary":
+                    content = `
+                        <!-- Binary representation -->
+                        <text x="10" y="40" font-family="monospace" font-size="28" fill="#10b981" font-weight="bold" opacity="0.3">10101</text>
+                        <text x="80" y="90" font-family="monospace" font-size="28" fill="#10b981" font-weight="bold">0110</text>
+                        <text x="30" y="130" font-family="monospace" font-size="20" fill="#10b981" font-weight="bold" opacity="0.5">11010</text>
+                        <circle cx="150" cy="50" r="15" fill="#10b981" opacity="0.1"/>
+                    `;
+                    break;
+                case "filter":
+                    content = `
+                        <!-- Sunlight filtered spectrum block -->
+                        <rect x="40" y="30" width="120" height="80" rx="10" fill="#0f172a" stroke="#ffffff" stroke-width="3"/>
+                        <!-- Sunshine light rays (blocked) -->
+                        <line x1="15" y1="10" x2="55" y2="45" stroke="#f59e0b" stroke-width="2"/>
+                        <line x1="25" y1="5" x2="60" y2="40" stroke="#f59e0b" stroke-width="2"/>
+                        <line x1="5" y1="20" x2="50" y2="50" stroke="#f59e0b" stroke-width="2"/>
+                        <!-- Infrared Ray (enters) -->
+                        <line x1="10" y1="80" x2="150" y2="80" stroke="#ef4444" stroke-width="3" stroke-dasharray="4,4"/>
+                        <text x="60" y="20" font-family="sans-serif" font-size="9" fill="#f59e0b">Cahaya Tampak (Blokir)</text>
+                        <text x="65" y="130" font-family="sans-serif" font-size="10" fill="#ef4444">Sinar IR (Diterima)</text>
+                    `;
+                    break;
+                case "vccpin":
+                    content = `
+                        <!-- Power pins emphasis -->
+                        <rect x="30" y="30" width="140" height="80" rx="8" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
+                        <text x="45" y="60" font-family="monospace" font-weight="bold" font-size="16" fill="#ef4444">VCC (+)</text>
+                        <line x1="110" y1="65" x2="160" y2="65" stroke="#ef4444" stroke-width="4"/>
+                        <text x="45" y="90" font-family="sans-serif" font-size="12" fill="#94a3b8">Suplai Tegangan 5V</text>
+                        <circle cx="160" cy="65" r="8" fill="#ef4444"/>
+                    `;
+                    break;
+                case "gndpin":
+                    content = `
+                        <!-- GND terminal icon -->
+                        <line x1="100" y1="20" x2="100" y2="100" stroke="#94a3b8" stroke-width="4"/>
+                        <line x1="50" y1="100" x2="150" y2="100" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+                        <line x1="70" y1="115" x2="130" y2="115" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+                        <line x1="90" y1="130" x2="110" y2="130" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+                        <text x="120" y="60" font-family="monospace" font-size="14" fill="#94a3b8">GND</text>
+                    `;
+                    break;
+                case "outpin":
+                    content = `
+                        <!-- Data out path -->
+                        <rect x="20" y="45" width="60" height="60" rx="8" fill="#1e293b" stroke="#eab308" stroke-width="2"/>
+                        <text x="35" y="80" font-family="sans-serif" font-weight="bold" font-size="14" fill="#eab308">OUT</text>
+                        <line x1="80" y1="75" x2="140" y2="75" stroke="#eab308" stroke-width="3"/>
+                        <polygon points="140,70 148,75 140,80" fill="#eab308"/>
+                        <rect x="148" y="55" width="30" height="40" rx="4" fill="#3b4f6b"/>
+                        <text x="153" y="80" font-family="monospace" font-size="14" fill="#ffffff">PIN 2</text>
+                    `;
+                    break;
+                case "explosion":
+                    content = `
+                        <!-- Warning/Combustion graphic -->
+                        <circle cx="100" cy="75" r="45" fill="#f59e0b" opacity="0.2"/>
+                        <path d="M 100 20 L 115 50 L 145 55 L 120 75 L 130 110 L 100 90 L 70 110 L 80 75 L 55 55 L 85 50 Z" fill="#ef4444" stroke="#f59e0b" stroke-width="3"/>
+                        <text x="80" y="70" font-family="sans-serif" font-weight="extrabold" font-size="10" fill="#ffffff">SHORTS</text>
+                        <text x="75" y="85" font-family="sans-serif" font-weight="extrabold" font-size="10" fill="#ffffff">CIRCUIT</text>
+                    `;
+                    break;
+                case "wirecolor":
+                    content = `
+                        <!-- Standard multi wire coloring block -->
+                        <rect x="15" y="25" width="170" height="100" rx="8" fill="#111827"/>
+                        <line x1="30" y1="45" x2="170" y2="45" stroke="#ef4444" stroke-width="6"/> <!-- Positive -->
+                        <line x1="30" y1="75" x2="170" y2="75" stroke="#000000" stroke-width="6"/> <!-- Ground -->
+                        <line x1="30" y1="105" x2="170" y2="105" stroke="#eab308" stroke-width="6"/> <!-- Data -->
+                        <text x="40" y="40" font-family="sans-serif" font-size="8" fill="#ef4444">MERAH (VCC / +5V)</text>
+                        <text x="40" y="70" font-family="sans-serif" font-size="8" fill="#94a3b8">HITAM (GND / GROUND)</text>
+                        <text x="40" y="100" font-family="sans-serif" font-size="8" fill="#eab308">KUNING (DATA OUT)</text>
+                    `;
+                    break;
+                case "ledlegs":
+                    content = `
+                        <!-- Detailed LED anode/katode model -->
+                        <path d="M100,20 L100,140" stroke="#475569" stroke-width="2"/>
+                        <rect x="85" y="30" width="30" height="50" rx="8" fill="#22c55e" opacity="0.8"/>
+                        <!-- Left leg -->
+                        <line x1="93" y1="80" x2="93" y2="135" stroke="#94a3b8" stroke-width="3"/>
+                        <!-- Right leg -->
+                        <line x1="107" y1="80" x2="107" y2="115" stroke="#94a3b8" stroke-width="3"/>
+                        <text x="40" y="110" font-family="sans-serif" font-size="8" fill="#94a3b8">Leg Panjang (+)</text>
+                        <text x="115" y="110" font-family="sans-serif" font-size="8" fill="#94a3b8">Leg Pendek (-)</text>
+                    `;
+                    break;
+                case "resistorseries":
+                    content = `
+                        <!-- Schematic resistor in series -->
+                        <line x1="10" y1="75" x2="50" y2="75" stroke="#ffffff" stroke-width="2"/>
+                        <!-- Resistor zigzag line -->
+                        <path d="M 50 75 L 57 60 L 67 90 L 77 60 L 87 90 L 97 60 L 107 90 L 115 75" fill="none" stroke="#eab308" stroke-width="3"/>
+                        <line x1="115" y1="75" x2="155" y2="75" stroke="#ffffff" stroke-width="2"/>
+                        <!-- Simple diode schematic -->
+                        <polygon points="155,65 170,75 155,85" fill="#ef4444"/>
+                        <line x1="170" y1="65" x2="170" y2="85" stroke="#ef4444" stroke-width="2"/>
+                        <line x1="170" y1="75" x2="190" y2="75" stroke="#ffffff" stroke-width="2"/>
+                        <text x="65" y="50" font-family="sans-serif" font-size="10" fill="#eab308">R = 220 Ohm</text>
+                    `;
+                    break;
+                case "resistorcolor":
+                    content = `
+                        <!-- Color banded resistor body -->
+                        <rect x="40" y="50" width="120" height="50" rx="15" fill="#fcd34d" stroke="#475569" stroke-width="2"/>
+                        <!-- Red bands -->
+                        <rect x="60" y="50" width="10" height="50" fill="#ef4444"/>
+                        <rect x="80" y="50" width="10" height="50" fill="#ef4444"/>
+                        <!-- Brown band -->
+                        <rect x="100" y="50" width="10" height="50" fill="#78350f"/>
+                        <!-- Gold band -->
+                        <rect x="130" y="50" width="10" height="50" fill="#fbbf24"/>
+                        <text x="55" y="40" font-family="monospace" font-size="10" fill="#ffffff">Merah-Merah-Cokelat-Emas</text>
+                        <!-- Leads -->
+                        <line x1="10" y1="75" x2="40" y2="75" stroke="#94a3b8" stroke-width="3"/>
+                        <line x1="160" y1="75" x2="190" y2="75" stroke="#94a3b8" stroke-width="3"/>
+                    `;
+                    break;
+                case "ledtOGND":
+                    content = `
+                        <!-- Circuit loop LED with Ground -->
+                        <rect x="30" y="30" width="60" height="90" rx="4" fill="#1e293b" stroke="#ef4444" stroke-width="2"/>
+                        <text x="45" y="80" font-family="sans-serif" font-size="12" fill="#ef4444">LED</text>
+                        <line x1="90" y1="75" x2="130" y2="75" stroke="#ffffff" stroke-width="2"/>
+                        <rect x="130" y="55" width="40" height="40" rx="4" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>
+                        <text x="138" y="80" font-family="monospace" font-size="12" fill="#94a3b8">GND</text>
+                    `;
+                    break;
+                case "diodeone-way":
+                    content = `
+                        <!-- Flow indicator arrow -->
+                        <circle cx="100" cy="75" r="40" fill="#10b981" opacity="0.1"/>
+                        <line x1="40" y1="75" x2="150" y2="75" stroke="#10b981" stroke-width="4" stroke-linecap="round"/>
+                        <polygon points="135,63 155,75 135,87" fill="#10b981"/>
+                        <line x1="70" y1="50" x2="70" y2="100" stroke="#ef4444" stroke-width="3"/>
+                        <text x="55" y="40" font-family="sans-serif" font-size="10" fill="#10b981">Arus searah saja</text>
+                    `;
+                    break;
+                default:
+                    // Generic elegant fallback icon representation for any visual type
+                    content = `
+                        <circle cx="100" cy="75" r="50" fill="#8b5cf6" opacity="0.1"/>
+                        <rect x="75" y="50" width="50" height="50" rx="8" fill="#1e293b" stroke="#8b5cf6" stroke-width="3"/>
+                        <text x="91" y="81" font-family="sans-serif" font-weight="extrabold" font-size="18" fill="#8b5cf6">?</text>
+                    `;
+            }
+
+            return base + content + `</svg>`;
+        }
+
+        // System Screen Navigation
+        function showScreen(screenId) {
+            const screens = ['screen-welcome', 'screen-name', 'screen-lobby', 'screen-quiz', 'screen-feedback', 'screen-mission-complete', 'screen-certificate'];
+            screens.forEach(s => {
+                document.getElementById(s).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function goToNameScreen() {
+            playSound('click');
+            showScreen('screen-name');
+        }
+
+        function backToWelcome() {
+            playSound('click');
+            showScreen('screen-welcome');
+        }
+
+        function selectAvatar(avatar) {
+            playSound('click');
+            playerAvatar = avatar;
+            const avatars = document.querySelectorAll('.avatar-opt');
+            avatars.forEach(av => {
+                if (av.innerText === avatar) {
+                    av.classList.remove('border-transparent');
+                    av.classList.add('border-cyan-500', 'bg-cyan-950/20');
+                } else {
+                    av.classList.remove('border-cyan-500', 'bg-cyan-950/20');
+                    av.classList.add('border-transparent');
+                }
+            });
+        }
+
+        // Initialize Lobby screen
+        function startGame() {
+            const nameInput = document.getElementById('player-name-input').value.trim();
+            if (nameInput === "") {
+                // Show custom modal instead of raw alert
+                showModal("❗ Nama Kosong", "Silakan ketik nama lengkap Anda untuk memulai kuis agar sertifikat kompetensi Anda valid.", [
+                    { text: "Mengerti", class: "w-full py-2 bg-cyan-500 text-slate-950 rounded-xl font-bold text-sm" }
+                ]);
+                return;
+            }
+            playerName = nameInput;
+            playSound('click');
+
+            // Set global player info
+            document.getElementById('player-name-display').innerText = playerName;
+            document.getElementById('player-avatar-display').innerText = playerAvatar;
+            document.getElementById('lobby-xp').innerText = playerXp + " XP";
+            document.getElementById('player-xp').innerText = playerXp;
+            document.getElementById('player-level').innerText = playerLevel;
+            
+            // Show HUD stats tracking
+            document.getElementById('global-stats').classList.remove('hidden');
+
+            renderLobbyMissions();
+            showScreen('screen-lobby');
+        }
+
+        function renderLobbyMissions() {
+            const container = document.getElementById('missions-container');
+            container.innerHTML = "";
+
+            let unlockedCount = 0;
+            let totalMissions = missionsData.length;
+
+            missionsData.forEach((mission, idx) => {
+                const isCompleted = completedMissions[mission.id] ? true : false;
+                // Allow user to play any mission, but visualize completed states clearly
+                let statusBadge = `<span class="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[10px] font-extrabold uppercase border border-slate-700">TERSEDIA</span>`;
+                if (isCompleted) {
+                    statusBadge = `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] font-extrabold uppercase border border-emerald-500/20"><i class="fas fa-check-circle mr-1"></i> SELESAI</span>`;
+                    unlockedCount++;
+                }
+
+                const cardHtml = `
+                    <div class="bg-slate-800/60 hover:bg-slate-800/90 border ${isCompleted ? 'border-emerald-500/30' : 'border-slate-800'} p-4 rounded-xl flex justify-between items-center transition-all">
+                        <div class="text-left space-y-2 max-w-[70%]">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-xs font-mono text-cyan-400 font-extrabold">${mission.tag}</span>
+                                ${statusBadge}
+                            </div>
+                            <h4 class="font-bold text-white text-sm md:text-base tracking-tight">${mission.title}</h4>
+                            <p class="text-slate-400 text-xs line-clamp-2">${mission.description}</p>
+                        </div>
+                        <div class="text-right flex flex-col items-end space-y-3">
+                            <span class="text-xs font-bold text-slate-300 bg-slate-900 px-2 py-1 rounded border border-slate-700 font-mono">+${mission.xpReward} XP</span>
+                            <button onclick="launchMission(${mission.id})" class="px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black rounded-lg transition-all flex items-center space-x-1">
+                                <span>${isCompleted ? 'Ulangi' : 'Mulai'}</span>
+                                <i class="fas fa-play"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += cardHtml;
+            });
+
+            document.getElementById('lobby-progress').innerText = `${unlockedCount} / ${totalMissions}`;
+            
+            // Enable certificate if all 10 missions completed
+            const viewCertBtn = document.getElementById('view-certificate-btn');
+            if (unlockedCount >= totalMissions) {
+                viewCertBtn.disabled = false;
+                viewCertBtn.classList.remove('text-slate-400', 'bg-slate-800', 'border-slate-700');
+                viewCertBtn.classList.add('text-slate-950', 'bg-amber-400', 'hover:bg-amber-300', 'border-amber-400');
+            } else {
+                viewCertBtn.disabled = true;
+            }
+        }
+
+        // Launch a Mission
+        function launchMission(missionId) {
+            playSound('click');
+            currentMission = missionsData.find(m => m.id === missionId);
+            currentQuestionIdx = 0;
+            scoreInMission = 0;
+            
+            loadQuestion();
+            showScreen('screen-quiz');
+        }
+
+        // Load specific Quiz Question
+        function loadQuestion() {
+            const questionData = currentMission.questions[currentQuestionIdx];
+            
+            // Update UI elements
+            document.getElementById('quiz-mission-tag').innerText = `${currentMission.tag}: ${currentMission.title}`;
+            document.getElementById('quiz-current-num').innerText = currentQuestionIdx + 1;
+            
+            // Visual dynamic SVG selection
+            const svgContainer = document.getElementById('quiz-svg-container');
+            svgContainer.innerHTML = getSVG(questionData.visualType);
+
+            document.getElementById('quiz-question-title').innerText = `Teka-Teki Visual ${currentQuestionIdx + 1}`;
+            document.getElementById('quiz-question-text').innerText = questionData.question;
+            
+            // Progress Bar inside game
+            const percent = ((currentQuestionIdx) / 5) * 100;
+            document.getElementById('quiz-bar-progress').style.width = `${percent}%`;
+
+            // Prepare choices
+            const choicesContainer = document.getElementById('quiz-choices-container');
+            choicesContainer.innerHTML = "";
+
+            // Create index options mapping for shuffling
+            let indices = [0, 1, 2, 3];
+            // Shuffle answers randomly
+            indices.sort(() => Math.random() - 0.5);
+
+            const labelMapping = ["A", "B", "C", "D"];
+
+            indices.forEach((shuffledIdx, displayIdx) => {
+                const choiceText = questionData.choices[shuffledIdx];
+                const btnHtml = `
+                    <button onclick="checkAnswer(${shuffledIdx}, this)" class="choice-btn w-full p-3 bg-slate-800 hover:bg-slate-700 border border-slate-750 hover:border-cyan-500 rounded-xl flex items-center space-x-3 text-left transition-all text-xs md:text-sm">
+                        <span class="w-6 h-6 rounded bg-slate-900 border border-slate-700 flex items-center justify-center font-bold text-cyan-400 shrink-0 text-xs">${labelMapping[displayIdx]}</span>
+                        <span class="text-slate-300 font-medium">${choiceText}</span>
+                    </button>
+                `;
+                choicesContainer.innerHTML += btnHtml;
+            });
+        }
+
+        // Check selected choice
+        function checkAnswer(selectedIndex, buttonElem) {
+            const questionData = currentMission.questions[currentQuestionIdx];
+            const isCorrect = selectedIndex === questionData.correctIndex;
+
+            // Block all other buttons clicking
+            const allButtons = document.querySelectorAll('.choice-btn');
+            allButtons.forEach(btn => btn.disabled = true);
+
+            if (isCorrect) {
+                playSound('correct');
+                scoreInMission++;
+                playerXp += 100;
+                
+                // Animate green highlight
+                buttonElem.classList.remove('bg-slate-800', 'border-slate-750');
+                buttonElem.classList.add('bg-emerald-950/40', 'border-emerald-500', 'glow-green');
+                
+                showFeedback(true, questionData.explanation);
+            } else {
+                playSound('wrong');
+                // Animate red highlight
+                buttonElem.classList.remove('bg-slate-800', 'border-slate-750');
+                buttonElem.classList.add('bg-rose-950/40', 'border-rose-500');
+
+                // Highlight correct answer in green
+                setTimeout(() => {
+                    showFeedback(false, questionData.explanation);
+                }, 800);
+            }
+        }
+
+        // Show answer explanation feedback
+        function showFeedback(isCorrect, explanation) {
+            const screenFeedback = document.getElementById('screen-feedback');
+            const iconContainer = document.getElementById('feedback-icon-container');
+            const title = document.getElementById('feedback-title');
+            const explanationElem = document.getElementById('feedback-explanation');
+            const xpGained = document.getElementById('feedback-xp-gained');
+            const totalXp = document.getElementById('feedback-total-xp');
+            const glowBg = document.getElementById('feedback-glow-bg');
+
+            if (isCorrect) {
+                iconContainer.innerHTML = `<i class="fas fa-check"></i>`;
+                iconContainer.className = "w-20 h-20 rounded-2xl flex items-center justify-center text-4xl mx-auto mb-4 border border-emerald-500/30 bg-emerald-500/10 text-emerald-400";
+                title.innerText = "Jawaban Tepat!";
+                title.className = "text-2xl font-black mb-2 text-emerald-400";
+                xpGained.innerText = "100";
+                glowBg.className = "absolute -top-10 -left-10 w-40 h-40 rounded-full blur-3xl opacity-20 bg-emerald-500";
+            } else {
+                iconContainer.innerHTML = `<i class="fas fa-times"></i>`;
+                iconContainer.className = "w-20 h-20 rounded-2xl flex items-center justify-center text-4xl mx-auto mb-4 border border-rose-500/30 bg-rose-500/10 text-rose-400";
+                title.innerText = "Kurang Tepat!";
+                title.className = "text-2xl font-black mb-2 text-rose-400";
+                xpGained.innerText = "0";
+                glowBg.className = "absolute -top-10 -left-10 w-40 h-40 rounded-full blur-3xl opacity-20 bg-rose-500";
+            }
+
+            explanationElem.innerText = explanation;
+            
+            // Update live XP values
+            totalXp.innerText = playerXp + " XP";
+            document.getElementById('player-xp').innerText = playerXp;
+            
+            // Real-time simple Level Formula: Every 500 XP = +1 Level
+            playerLevel = Math.floor(playerXp / 500) + 1;
+            document.getElementById('player-level').innerText = playerLevel;
+
+            // Overlay display
+            screenFeedback.classList.remove('hidden');
+        }
+
+        // Advance to next question or end mission
+        function proceedQuiz() {
+            playSound('click');
+            document.getElementById('screen-feedback').classList.add('hidden');
+            
+            currentQuestionIdx++;
+            if (currentQuestionIdx < 5) {
+                loadQuestion();
+            } else {
+                // Mission finished
+                finishMission();
+            }
+        }
+
+        // Process mission completion
+        function finishMission() {
+            playSound('complete');
+            completedMissions[currentMission.id] = true;
+            
+            // Double-check level math
+            playerXp += 500; // Complete mission bonus
+            document.getElementById('player-xp').innerText = playerXp;
+            playerLevel = Math.floor(playerXp / 500) + 1;
+            document.getElementById('player-level').innerText = playerLevel;
+
+            const accuracy = Math.round((scoreInMission / 5) * 100);
+
+            document.getElementById('complete-mission-title').innerText = currentMission.title.toUpperCase();
+            document.getElementById('complete-accuracy').innerText = `${accuracy}% (${scoreInMission}/5)`;
+            
+            showScreen('screen-mission-complete');
+        }
+
+        // Return to Lobby Menu
+        function backToLobby() {
+            playSound('click');
+            
+            // Refresh stats
+            document.getElementById('lobby-xp').innerText = playerXp + " XP";
+            
+            renderLobbyMissions();
+            showScreen('screen-lobby');
+        }
+
+        // Pop confirming exit on active quizzes
+        function quitQuizConfirm() {
+            playSound('click');
+            showModal("⚠️ Keluar Dari Misi?", "Semua jawaban Anda yang benar pada misi ini tidak akan tersimpan jika keluar sekarang.", [
+                { text: "Batal", class: "flex-1 py-2 bg-slate-800 text-slate-300 rounded-xl font-bold text-xs border border-slate-700", onclick: "closeModal()" },
+                { text: "Ya, Keluar", class: "flex-1 py-2 bg-rose-600 text-white rounded-xl font-bold text-xs hover:bg-rose-500", onclick: "confirmQuitQuiz()" }
+            ]);
+        }
+
+        function confirmQuitQuiz() {
+            closeModal();
+            backToLobby();
+        }
+
+        // Modal Utility
+        function showModal(title, text, actionsArray) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-text').innerText = text;
+            
+            const actionsContainer = document.getElementById('modal-actions');
+            actionsContainer.innerHTML = "";
+
+            actionsArray.forEach(action => {
+                const btn = document.createElement('button');
+                btn.className = action.class;
+                btn.innerText = action.text;
+                if (action.onclick) {
+                    btn.setAttribute('onclick', action.onclick);
+                } else {
+                    btn.setAttribute('onclick', 'closeModal()');
+                }
+                actionsContainer.appendChild(btn);
+            });
+
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            playSound('click');
+            document.getElementById('custom-modal').classList.add('hidden');
+        }
+
+        // Certificate logic
+        function openCertificate() {
+            playSound('complete');
+            
+            document.getElementById('cert-player-name').innerText = playerName;
+            document.getElementById('cert-total-xp').innerText = playerXp + " XP";
+            
+            // Format current date nicely
+            const d = new Date();
+            const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+            document.getElementById('cert-date').innerText = `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+            
+            // Random unique hash
+            const randHash = Math.floor(Math.random() * 89999 + 10000);
+            document.getElementById('cert-id').innerText = `ID: ARD-${randHash}-${d.getFullYear()}`;
+
+            showScreen('screen-certificate');
+        }
+
+        // Text export as download fallback
+        function downloadCertificate() {
+            playSound('click');
+            const d = new Date();
+            const certText = `
+===================================================
+     ARDUINO CERTIFIED LAB - BUKTI KELULUSAN
+===================================================
+Nama Siswa/Teknisi : ${playerName}
+Total XP Akumulasi : ${playerXp} XP
+Status Pencapaian  : IOT CHAMPION
+Kurikulum Materi   : Latihan Projek Arduino dengan Remote
+                     Infrared dan LED menggunakan Simulator
+                     Online WOKWI.
+Tanggal Kelulusan  : ${d.getDate()} / ${d.getMonth() + 1} / ${d.getFullYear()}
+ID Autentikasi     : ${document.getElementById('cert-id').innerText}
+===================================================
+Selamat atas pencapaian kompetensi IoT Anda!
+            `;
+            
+            const blob = new Blob([certText], { type: "text/plain;charset=utf-8" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `Sertifikat_Arduino_${playerName.replace(/\s+/g, '_')}.txt`;
+            link.click();
+        }
+
+        // Select Avatar standard highlight on start
+        selectAvatar('🤖');
+    </script>
+</body>
+</html>
